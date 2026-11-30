@@ -156,6 +156,11 @@ func TestVersion_Check(t *testing.T) {
 		{"2.0.1", ">2", true},
 		{"2.1.post1", ">2", true},
 		{"2.1+local.version", ">2", true},
+		{"1.74.3.post1", ">1.74.3rc1, <1.74.4", true},
+		{"2.0.post1", ">2.0rc1", true},
+		{"2.0b1.post1", ">2.0a1", true},
+		{"2.0.post1", ">2.0.dev1", true},
+		{"2.0rc1.post1", ">2.0rc1.dev1", true},
 
 		// Test the less than operation
 		{"1", "<2", true},
@@ -248,6 +253,9 @@ func TestVersion_Check(t *testing.T) {
 		{"2.0", ">2", false},
 		{"2.0.post1", ">2", false},
 		{"2.0.post1.dev1", ">2", false},
+		{"1.74.3rc1.post1", ">1.74.3rc1, <1.74.4", false},
+		{"2.0rc1.post1", ">2.0rc1", false},
+		{"2.0rc1.post1.dev1", ">2.0rc1", false},
 		{"2.0+local.version", ">2", false},
 
 		// Test the less than operation

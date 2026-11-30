@@ -384,11 +384,13 @@ func specifierGreaterThan(prospective Version, spec string) bool {
 		return false
 	}
 
-	// This special case is here so that, unless the specifier itself includes is a post-release version,
-	// that we do not accept post-release versions for the version mentioned in the specifier
-	// (e.g. >3.1 should not match 3.0.post0, but should match 3.2.post0).
-	if !s.IsPostRelease() && prospective.IsPostRelease() {
-		if MustParse(prospective.BaseVersion()).Equal(MustParse(s.BaseVersion())) {
+	// This special case is here so that, unless the specifier itself is a post-release or a developmental
+	// release, we do not accept post-releases of the version mentioned in the specifier
+	// (e.g. >3.1 should not match 3.1.post0, but should match 3.2.post0).
+	// A post-release of the specifier version has the same release and pre-release segments,
+	// so >3.1rc1 does not match 3.1rc1.post0, but matches 3.1.post0.
+	if !s.IsPostRelease() && s.dev.isNull() && prospective.IsPostRelease() {
+		if MustParse(prospective.BaseVersion()).Equal(MustParse(s.BaseVersion())) && prospective.pre == s.pre {
 			return false
 		}
 	}
