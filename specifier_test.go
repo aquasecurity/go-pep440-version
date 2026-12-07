@@ -191,6 +191,12 @@ func TestVersion_Check(t *testing.T) {
 		//Test the equality operation with a prefix
 		{"2.0", "==3.*", false},
 		{"2.1", "==2.0.*", false},
+		{"2", "==2.0.*", true},
+		{"2", "==2.0.0.*", true},
+		{"2", "==2.0.1.*", false},
+		{"2.0", "==2.0.0.*", true},
+		{"2.0.dev1", "==2.0.*", true},
+		{"2", "!=2.0.*", false},
 
 		// Test the in-equality operation
 		{"2.0", "!=2", false},

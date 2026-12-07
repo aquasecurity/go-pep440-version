@@ -275,12 +275,14 @@ func padVersion(left, right []string) ([]string, []string) {
 
 	// Get the rest of our versions
 	leftRest := left[len(leftRelease):]
-	rightRest := left[len(rightRelease):]
+	rightRest := right[len(rightRelease):]
 
-	for i := 0; i < len(leftRelease)-len(rightRelease); i++ {
+	// Compute the lengths once: the loop bounds must not shrink as the slices grow.
+	leftLen, rightLen := len(leftRelease), len(rightRelease)
+	for i := rightLen; i < leftLen; i++ {
 		rightRelease = append(rightRelease, "0")
 	}
-	for i := 0; i < len(rightRelease)-len(leftRelease); i++ {
+	for i := leftLen; i < rightLen; i++ {
 		leftRelease = append(leftRelease, "0")
 	}
 
