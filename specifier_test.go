@@ -455,3 +455,81 @@ func TestAllowLocalSpecifier_SpecifierValidation(t *testing.T) {
 		})
 	}
 }
+
+func TestNewSpecifiersASCIICase(t *testing.T) {
+	tests := []struct {
+		spec     string
+		matching string
+		other    string
+	}{
+		{"==1.0DEV", "1.0.dev0", "1.0.dev1"},
+		{"==1.0-DeV_2", "1.0.dev2", "1.0.dev3"},
+		{"==1.0A1", "1.0a1", "1.0a2"},
+		{"==1.0B2", "1.0b2", "1.0b3"},
+		{"==1.0rC3", "1.0rc3", "1.0rc4"},
+		{"==1.0PoSt4", "1.0.post4", "1.0.post5"},
+		{"==1.0ReV5", "1.0.post5", "1.0.post6"},
+		{"==V1.0", "1.0", "1.1"},
+		{"==1.0+LoCaL.1", "1.0+local.1", "1.0+local.2"},
+		{"==V1.0RC1.POST2.DEV3+LoCaL.4", "1.0rc1.post2.dev3+local.4", "1.0rc1.post2.dev3+local.5"},
+		{">=1.0PoSt1,<2.0", "1.0.post2", "1.0"},
+		{"==1.0DEV||==2.0RC1", "2.0rc1", "1.0.dev1"},
+		{"1.0DEV", "1.0.dev0", "1.0.dev1"},
+		{"=1.0DEV", "1.0.dev0", "1.0.dev1"},
+		{"==1.0dev", "1.0.dev0", "1.0.dev1"},
+		{"==1.0+local.1", "1.0+local.1", "1.0+local.2"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.spec, func(t *testing.T) {
+			s, err := NewSpecifiers(tt.spec)
+			require.NoError(t, err)
+			assert.Equal(t, tt.spec, s.String())
+			assert.True(t, s.Check(MustParse(tt.matching)))
+			assert.False(t, s.Check(MustParse(tt.other)))
+		})
+	}
+}
+
+func TestNewSpecifiersASCIICaseOptions(t *testing.T) {
+	tests := []struct {
+		name    string
+		spec    string
+		version string
+		opts    []SpecifierOption
+		want    bool
+	}{
+		{"prerelease excluded", "<2.0POST1", "2.0rc1", nil, false},
+		{"prerelease included", "<2.0POST1", "2.0rc1", []SpecifierOption{WithPreRelease(true)}, true},
+		{"local allowed", ">=1.0+LOCAL.1", "1.0+local.2", []SpecifierOption{AllowLocalSpecifier(true)}, true},
+		{"lower local", ">=1.0+LOCAL.1", "1.0+local.0", []SpecifierOption{AllowLocalSpecifier(true)}, false},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			s, err := NewSpecifiers(tt.spec, tt.opts...)
+			require.NoError(t, err)
+			assert.Equal(t, tt.spec, s.String())
+			assert.Equal(t, tt.want, s.Check(MustParse(tt.version)))
+		})
+	}
+}
+
+func TestNewSpecifiersASCIICaseInvalid(t *testing.T) {
+	for _, spec := range []string{
+		"==1.0poſt1",
+		"==1.0+K",
+		"==1.0+ſ",
+		"==1.0+İ",
+		"==1.0+ı",
+		"==1.０DEV",
+		"==1.0DEVx",
+		"==1.0DEV1.*",
+		"==1.0+LOCAL.*",
+		">=1.0+LOCAL",
+		"==1.0FINAL",
+	} {
+		t.Run(spec, func(t *testing.T) {
+			_, err := NewSpecifiers(spec)
+			assert.Error(t, err)
+		})
+	}
+}
