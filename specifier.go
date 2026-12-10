@@ -80,8 +80,16 @@ func NewSpecifiers(v string, opts ...SpecifierOption) (Specifiers, error) {
 			vv = ">=0.0.0"
 		}
 
-		// Validate the segment
-		if !validConstraintRegexp.MatchString(vv) {
+		// PEP 440 labels are ASCII case-insensitive. Normalize only the
+		// validation copy, preserving the original spelling and rejecting
+		// non-ASCII characters that Unicode case folding could accept.
+		validation := strings.Map(func(r rune) rune {
+			if r >= 'A' && r <= 'Z' {
+				return r + ('a' - 'A')
+			}
+			return r
+		}, vv)
+		if !validConstraintRegexp.MatchString(validation) {
 			return Specifiers{}, xerrors.Errorf("improper constraint: %s", vv)
 		}
 
